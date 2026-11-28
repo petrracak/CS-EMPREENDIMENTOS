@@ -18,6 +18,14 @@ import { useEffect, useRef } from "react";
  * O ponto anda no próprio evento do mouse; o anel anda num laço de
  * quadros que para sozinho quando alcança o ponto, para não gastar nada
  * com o mouse parado.
+ *
+ * Pop-ups: o banner, o de saída e o tutorial do painel abrem como
+ * <dialog> modal, que o navegador põe numa camada acima de tudo (a "top
+ * layer"), onde z-index nenhum alcança. Com o ponteiro do sistema
+ * escondido, a pessoa ficava sem ver onde clicava. Por isso o ponteiro
+ * da CS também mora nessa camada (é um popover manual) e, sempre que um
+ * pop-up abre, sai e entra de novo nela: o último a entrar fica por cima.
+ * Navegador sem popover fica com o ponteiro do sistema.
  */
 const INTERATIVO =
   'a[href], button, [role="button"], [role="tab"], [role="link"], summary, label, select, input[type="checkbox"], input[type="radio"], input[type="submit"], input[type="button"], input[type="file"], [data-cursor]';
@@ -39,6 +47,37 @@ export function Cursor() {
     const a = anel.current;
     const r = rotulo.current;
     if (!el || !p || !a || !r) return;
+    if (typeof el.showPopover !== "function") return;
+
+    // Põe (ou repõe) o ponteiro no topo da camada de cima.
+    const subir = () => {
+      try {
+        if (el.matches(":popover-open")) el.hidePopover();
+        el.showPopover();
+      } catch {
+        // Fora do documento ou já em transição: o próximo pop-up tenta.
+      }
+    };
+    subir();
+
+    // Um <dialog> que abre (atributo open) entra na camada por cima do
+    // ponteiro; a resposta é subir o ponteiro de novo.
+    const vigia = new MutationObserver((lista) => {
+      if (
+        lista.some(
+          (m) =>
+            m.target instanceof HTMLDialogElement &&
+            (m.target as HTMLDialogElement).open,
+        )
+      ) {
+        subir();
+      }
+    });
+    vigia.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["open"],
+      subtree: true,
+    });
 
     const semAtraso = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -132,6 +171,10 @@ export function Cursor() {
     window.addEventListener("blur", soltar);
 
     return () => {
+      vigia.disconnect();
+      try {
+        el.hidePopover();
+      } catch {}
       document.documentElement.classList.remove("cursor-proprio");
       document.removeEventListener("pointermove", mover);
       document.removeEventListener("pointerover", sobre);
@@ -144,7 +187,13 @@ export function Cursor() {
   }, []);
 
   return (
-    <div ref={raiz} aria-hidden className="cursor-cs" data-estado="">
+    <div
+      ref={raiz}
+      aria-hidden
+      popover="manual"
+      className="cursor-cs"
+      data-estado=""
+    >
       <div ref={anel} className="cursor-cs-anel">
         <span className="cursor-cs-anel-forma">
           <span ref={rotulo} className="cursor-cs-rotulo" />

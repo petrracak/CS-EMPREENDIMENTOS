@@ -2827,13 +2827,27 @@ html {
   }
 }
 
+/* É um popover (ver cursor.tsx): zera o que o navegador dá a popover
+   (margem automática, borda, fundo, tamanho do conteúdo). */
 .cursor-cs {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s ease;
+}
+
+.cursor-cs:not(:popover-open) {
+  display: none;
 }
 
 .cursor-cs[data-visivel] {
