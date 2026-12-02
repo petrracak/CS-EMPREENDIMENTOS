@@ -100,7 +100,7 @@ export default async function PaginaInicial() {
     {
       pergunta: "Que tipo de imóvel a CS constrói?",
       resposta:
-        "Casas em condomínio fechado, apartamentos, flats e terrenos em Santarém, no Pará. A CS é construtora e incorporadora: projeta, constrói e vende os próprios empreendimentos.",
+        "Casas em condomínio fechado, apartamentos e flats em Santarém, no Pará. A CS é construtora e incorporadora: projeta, constrói e vende os próprios empreendimentos.",
     },
     {
       pergunta: "Dá para comprar um imóvel da CS na planta?",
@@ -189,7 +189,6 @@ export default async function PaginaInicial() {
                   "Casas",
                   "Condomínio fechado",
                   "Flats",
-                  "Terrenos",
                   "Apartamentos",
                   "Santarém, Pará",
                 ].map((palavra) => (

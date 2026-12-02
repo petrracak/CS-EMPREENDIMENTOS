@@ -3088,3 +3088,185 @@ html {
     animation: none;
   }
 }
+
+/* =====================================================================
+   PLANTAS NA GALERIA
+   A planta aparece no formato dela, sem caixa em volta. Os dois tetos
+   seguram o tamanho: no celular cabe na tela sem rolar; no computador
+   não vira um painel do tamanho da janela. O detalhe fica para o visor.
+   Em @layer components para as utilidades (h-auto, w-auto) valerem.
+   ===================================================================== */
+@layer components {
+  .planta-slide {
+    max-height: min(58svh, 26rem);
+    max-width: 86vw;
+    /* Antes de carregar, a imagem sem medida teria 0 × 0, e o
+       carregamento preguiçoso nunca a veria entrar na tela. */
+    min-height: 4rem;
+    min-width: 4rem;
+  }
+  @media (min-width: 640px) {
+    .planta-slide {
+      max-height: min(62svh, 30rem);
+      max-width: 72vw;
+    }
+  }
+  @media (min-width: 1024px) {
+    .planta-slide {
+      max-height: min(66svh, 32rem);
+      max-width: 62rem;
+    }
+  }
+}
+
+/* =====================================================================
+   CADASTRO EM PASSOS (formulario-passos.tsx)
+   Uma pergunta por vez: barra de andamento, campo grande sem caixa
+   (só a linha de baixo, como numa folha) e opções em cartões com letra.
+   ===================================================================== */
+@layer components {
+  .passos-barra {
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(0 69 39 / 0.1);
+    overflow: hidden;
+  }
+  .passos-barra > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00ab61, #004527);
+    transform-origin: left;
+    transition: transform 700ms var(--ease-lento, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .passos-pergunta {
+    animation: passo-entra 560ms var(--ease-lento, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+  .passos-pergunta[data-sentido="volta"] {
+    animation-name: passo-volta;
+  }
+
+  .passos-campo {
+    width: 100%;
+    border: 0;
+    border-bottom: 2px solid rgb(0 69 39 / 0.18);
+    background: transparent;
+    padding: 0.5rem 0 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: #004527;
+    outline: none;
+    border-radius: 0;
+    transition: border-color 300ms;
+  }
+  .passos-campo::placeholder {
+    color: rgb(0 69 39 / 0.3);
+  }
+  .passos-campo:focus {
+    border-bottom-color: #00ab61;
+  }
+  .passos-campo[aria-invalid="true"] {
+    border-bottom-color: var(--color-acento-forte);
+  }
+  @media (min-width: 640px) {
+    .passos-campo {
+      font-size: 1.75rem;
+    }
+  }
+
+  .passos-opcao {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 3.25rem;
+    width: 100%;
+    border: 1px solid var(--borda);
+    border-radius: 0.875rem;
+    background: rgb(255 255 255 / 0.75);
+    padding: 0.625rem 1rem 0.625rem 0.625rem;
+    font-size: 1rem;
+    color: var(--fg);
+    transition:
+      border-color 250ms,
+      background-color 250ms,
+      transform 250ms;
+  }
+  .passos-opcao:hover {
+    border-color: #00ab61;
+    background: #fff;
+  }
+  .passos-opcao:active {
+    transform: scale(0.99);
+  }
+  .passos-opcao:focus-visible {
+    outline: 2px solid #00ab61;
+    outline-offset: 2px;
+  }
+  .passos-opcao[aria-checked="true"] {
+    border-color: #00ab61;
+    background: #ebfff6;
+    color: #004527;
+    font-weight: 500;
+  }
+  .passos-letra {
+    display: grid;
+    place-items: center;
+    height: 2rem;
+    width: 2rem;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    border: 1px solid rgb(0 69 39 / 0.15);
+    background: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #28513f;
+    transition:
+      background-color 250ms,
+      color 250ms,
+      border-color 250ms;
+  }
+  .passos-opcao[aria-checked="true"] .passos-letra {
+    border-color: #00ab61;
+    background: #00ab61;
+    color: #fff;
+  }
+
+  /* O botão final ocupa a linha no celular: é o único caminho. */
+  @media (max-width: 639px) {
+    .passos-zap {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+@keyframes passo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes passo-volta {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passos-pergunta {
+    animation: none;
+  }
+  .passos-barra > span {
+    transition: none;
+  }
+}

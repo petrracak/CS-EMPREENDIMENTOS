@@ -29,7 +29,7 @@ export default async function PaginaTipos() {
         <GerenciadorTipos
           grupo="unidade"
           titulo="Tipos de unidade"
-          apoio="Ex.: Casa, Apartamento, Terreno."
+          apoio="Ex.: Casa, Apartamento, Flat."
           tipos={deUnidade ?? []}
         />
       </div>

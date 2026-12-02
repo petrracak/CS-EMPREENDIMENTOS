@@ -81,7 +81,7 @@ export function dadosDaEmpresa(e: Empresa) {
     logo: `${SITE_URL}/marca/logo-colorida.svg`,
     image: `${SITE_URL}${IMAGEM_PADRAO}`,
     description:
-      "Construtora e incorporadora de Santarém, no Pará, desde 2016. Casas em condomínio fechado, apartamentos, flats e terrenos, com 140 unidades entregues até 2026.",
+      "Construtora e incorporadora de Santarém, no Pará, desde 2016. Casas em condomínio fechado, apartamentos e flats, com 140 unidades entregues até 2026.",
     foundingDate: "2016",
     founder: { "@type": "Person", name: "Girlan Carneiro" },
     areaServed: { "@type": "City", name: "Santarém, Pará, Brasil" },

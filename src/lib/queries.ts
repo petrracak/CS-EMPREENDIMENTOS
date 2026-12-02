@@ -65,7 +65,7 @@ export async function lerEmpreendimento(slug: string) {
        caracteristicas:empreendimento_caracteristicas (id, texto, ordem),
        diferenciais:empreendimento_diferenciais (id, texto, ordem),
        referencias:empreendimento_referencias (id, texto, ordem),
-       imagens:empreendimento_imagens (id, url, legenda, categoria, ordem),
+       imagens:empreendimento_imagens (id, url, categoria, ordem),
        videos:empreendimento_videos (id, tipo, url, capa, titulo, ordem, created_at),
        unidades (
          id, identificacao, andar, area_construida, terreno_dimensoes,

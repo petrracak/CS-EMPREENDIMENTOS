@@ -205,6 +205,20 @@ pouco), nunca prendendo o botão de voltar. Uma vez por visita
 (`sessionStorage`) e nunca para quem já se cadastrou em qualquer formulário
 (`localStorage` `cs:cadastrado`). Não aparece em `/cadastro`.
 
+**Cadastro em passos.** Nenhuma página tem formulário de nome e telefone:
+todo "Quero ser atendido" (ficha, pop-up de saída, faixa da home,
+unidades) leva a `/cadastro`, que é `src/components/site/formulario-passos.tsx`.
+Uma pergunta por vez, barra de andamento, Enter avança e as letras
+escolhem as opções. O último passo é um link para o WhatsApp da CS
+(`wa.me/` + número de `empresa.whatsapp`) com a mensagem pronta; no mesmo
+clique o cadastro é gravado em `leads` (ação `enviarCadastro`) e conta
+como conversão. Parâmetros: `?empreendimento=slug` pula a pergunta do
+empreendimento, `?unidade=id` leva a unidade, `?origem=` diz de onde veio.
+
+**Galeria sem legendas.** As fotos e plantas não têm legenda (a coluna
+`legenda` continua no banco, vazia). Plantas aparecem no formato delas,
+sem caixa em volta; para fundo transparente, suba PNG sem fundo.
+
 **Usuários em três níveis, e uma conta principal.** Administrador (tudo),
 Editor do site (conteúdo e blog) e Comercial (obras, unidades e
 cadastros). O mapa existe duas vezes, de propósito: `src/lib/permissoes.ts`

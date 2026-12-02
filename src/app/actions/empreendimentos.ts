@@ -52,17 +52,11 @@ function fotosDoRascunho(v: FormDataEntryValue | null) {
   return lista
     .slice(0, 200)
     .filter(
-      (f): f is { url: string; legenda?: unknown } =>
+      (f): f is { url: string } =>
         typeof f?.url === "string" &&
         /^empreendimentos\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(f.url),
     )
-    .map((f) => ({
-      url: f.url,
-      legenda:
-        typeof f.legenda === "string"
-          ? f.legenda.trim().slice(0, 160) || null
-          : null,
-    }));
+    .map((f) => ({ url: f.url }));
 }
 
 /** Recalcula as páginas que mostram este empreendimento. */
@@ -193,7 +187,6 @@ export async function salvarEmpreendimento(
       fotosDoRascunho(dados.get(`imagens_${categoria}`)).map((f, i) => ({
         empreendimento_id: empreendimentoId,
         url: f.url,
-        legenda: f.legenda,
         categoria,
         ordem: i + 1,
       })),
@@ -242,7 +235,6 @@ export async function adicionarImagem(
   empreendimentoId: string,
   url: string,
   categoria: "galeria" | "planta",
-  legenda: string | null,
 ) {
   await exigirArea("obras");
   const supabase = await createClient();
@@ -260,7 +252,6 @@ export async function adicionarImagem(
     empreendimento_id: empreendimentoId,
     url,
     categoria,
-    legenda,
     ordem: (ultima?.ordem ?? 0) + 1,
   });
 
@@ -523,24 +514,7 @@ export async function autorizarEnvioDeVideo(
   return { caminho, token: data.token };
 }
 
-/* ------------------------------------------- legenda e ordem das fotos */
-
-/** A legenda que aparece embaixo da foto ou da planta no carrossel. */
-export async function atualizarLegendaImagem(
-  id: string,
-  empreendimentoId: string,
-  legenda: string,
-) {
-  await exigirArea("obras");
-  const supabase = await createClient();
-  await supabase
-    .from("empreendimento_imagens")
-    .update({ legenda: legenda.trim().slice(0, 160) || null })
-    .eq("id", id)
-    .eq("empreendimento_id", empreendimentoId);
-  revalidatePath(`/admin/empreendimentos/${empreendimentoId}`);
-  revalidar(null);
-}
+/* ---------------------------------------------- ordem das fotos */
 
 /** Troca a foto de lugar com a vizinha (−1 para trás, 1 para a frente). */
 export async function moverImagem(

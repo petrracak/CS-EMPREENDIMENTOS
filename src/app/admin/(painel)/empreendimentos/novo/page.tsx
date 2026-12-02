@@ -28,13 +28,13 @@ export default async function NovoEmpreendimento() {
               imagens={[]}
               categoria="galeria"
               titulo="Galeria de fotos"
-              apoio="As fotos do projeto, num carrossel na página. A legenda aparece embaixo de cada uma; as setas mudam a ordem."
+              apoio="As fotos do projeto pronto, num carrossel na página, sem legenda. As setas mudam a ordem."
             />
             <GerenciadorImagens
               imagens={[]}
               categoria="planta"
               titulo="Plantas"
-              apoio="As plantas baixas do projeto, mostradas inteiras e sem corte, num carrossel no fundo verde. Use a legenda para dizer qual é (ex.: Planta da casa de 56 m²)."
+              apoio="As plantas baixas do projeto, mostradas inteiras, sem corte e sem caixa em volta, num carrossel no fundo verde. Prefira PNG com fundo transparente."
             />
             <Cartao className="p-5 sm:p-7">
               <TituloBloco>Vídeos</TituloBloco>

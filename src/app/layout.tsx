@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | CS Empreendimentos",
   },
   description:
-    "Construtora e incorporadora em Santarém desde 2016. Casas, apartamentos e terrenos com projeto bem pensado e acabamento de qualidade.",
+    "Construtora e incorporadora em Santarém desde 2016. Casas e apartamentos com projeto bem pensado e acabamento de qualidade.",
   applicationName: "CS Empreendimentos",
   openGraph: {
     type: "website",

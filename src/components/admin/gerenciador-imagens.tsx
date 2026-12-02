@@ -6,7 +6,6 @@ import { useRef, useState, useTransition } from "react";
 
 import {
   adicionarImagem,
-  atualizarLegendaImagem,
   moverImagem,
   removerImagem,
 } from "@/app/actions/empreendimentos";
@@ -18,7 +17,6 @@ import { cn } from "@/lib/utils";
 type Foto = {
   id: string;
   url: string;
-  legenda: string | null;
   categoria: string;
 };
 
@@ -29,7 +27,7 @@ type Foto = {
  * tudo junto, em vez de repetir o mesmo caminho vinte vezes.
  *
  * Sem empreendimentoId (cadastro novo, ainda não salvo), as fotos sobem
- * para o Storage na hora, mas a lista, a legenda e a ordem ficam aqui no
+ * para o Storage na hora, mas a lista e a ordem ficam aqui no
  * navegador, num campo escondido do formulário. Quando o empreendimento é
  * salvo pela primeira vez, o servidor grava tudo junto.
  */
@@ -72,19 +70,6 @@ export function GerenciadorImagens({
     });
   }
 
-  function legendar(foto: Foto, nova: string) {
-    if (nova.trim() === (foto.legenda ?? "").trim()) return;
-    if (!salvo) {
-      setLocais((l) =>
-        l.map((f) => (f.id === foto.id ? { ...f, legenda: nova.trim() } : f)),
-      );
-      return;
-    }
-    iniciar(() => {
-      void atualizarLegendaImagem(foto.id, empreendimentoId!, nova);
-    });
-  }
-
   function mover(foto: Foto, direcao: -1 | 1) {
     if (!salvo) {
       setLocais((l) => {
@@ -119,11 +104,11 @@ export function GerenciadorImagens({
         const resposta = await enviarImagem(dados);
         const caminho = resposta.caminho;
         if (caminho && salvo) {
-          await adicionarImagem(empreendimentoId!, caminho, categoria, null);
+          await adicionarImagem(empreendimentoId!, caminho, categoria);
         } else if (caminho) {
           setLocais((l) => [
             ...l,
-            { id: caminho, url: caminho, legenda: null, categoria },
+            { id: caminho, url: caminho, categoria },
           ]);
         } else if (resposta.erro) {
           setErro(resposta.erro);
@@ -158,7 +143,7 @@ export function GerenciadorImagens({
           type="hidden"
           name={`imagens_${categoria}`}
           value={JSON.stringify(
-            locais.map((f) => ({ url: f.url, legenda: f.legenda })),
+            locais.map((f) => ({ url: f.url })),
           )}
         />
       )}
@@ -185,12 +170,12 @@ export function GerenciadorImagens({
             <div
               className={cn(
                 "group relative aspect-[4/3]",
-                categoria === "planta" ? "bg-white" : "bg-[var(--bg-fundo)]",
+                categoria === "planta" ? "bg-[var(--color-verde-900)]" : "bg-[var(--bg-fundo)]",
               )}
             >
               <Image
                 src={foto.url}
-                alt={foto.legenda ?? ""}
+                alt={`Imagem ${i + 1}`}
                 fill
                 sizes="(max-width: 640px) 50vw, 240px"
                 className={
@@ -212,23 +197,8 @@ export function GerenciadorImagens({
               </button>
             </div>
 
-            {/* Legenda (aparece embaixo da imagem no carrossel) e ordem. */}
+            {/* Ordem no carrossel. */}
             <div className="flex flex-1 flex-col gap-2 p-2">
-              <input
-                defaultValue={foto.legenda ?? ""}
-                placeholder="Legenda (opcional)"
-                aria-label={`Legenda da imagem ${i + 1}`}
-                maxLength={160}
-                onKeyDown={(e) => {
-                  // Enter aqui salva a legenda, e não o formulário de cima.
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                }}
-                onBlur={(e) => legendar(foto, e.currentTarget.value)}
-                className="min-h-10 w-full min-w-0 rounded-lg border border-[var(--borda)] bg-[var(--bg)] px-2.5 text-base outline-none focus:border-[var(--color-verde-700)] sm:text-[0.8125rem]"
-              />
               <div className="flex items-center justify-between gap-1">
                 <button
                   type="button"

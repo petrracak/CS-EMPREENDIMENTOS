@@ -48,7 +48,7 @@ export async function GET() {
   const texto = [
     "# CS Empreendimentos",
     "",
-    "> Construtora e incorporadora de Santarém, no Pará, desde 2016. Projeta, constrói e vende casas em condomínio fechado, apartamentos, flats e terrenos. Até 2026, entregou 140 unidades em Santarém. Fundador e CEO: Girlan Carneiro.",
+    "> Construtora e incorporadora de Santarém, no Pará, desde 2016. Projeta, constrói e vende casas em condomínio fechado, apartamentos e flats. Até 2026, entregou 140 unidades em Santarém. Fundador e CEO: Girlan Carneiro.",
     "",
     "## Contato",
     "",

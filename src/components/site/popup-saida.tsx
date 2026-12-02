@@ -6,17 +6,15 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, MapPin, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  FormularioSaida,
-  MARCA_CADASTRO,
-} from "@/components/site/formulario-lead";
+import { MARCA_CADASTRO } from "@/components/site/formulario-passos";
 import { Simbolo } from "@/components/site/logo";
 import { TextoRico } from "@/components/site/palavras";
 import type { CardEmpreendimento } from "@/lib/queries";
 
 /**
- * Pop-up de saída: o cadastro curto e os empreendimentos em destaque,
- * na hora em que a pessoa vai embora.
+ * Pop-up de saída: o convite para o cadastro (um botão que leva às
+ * perguntas e termina no WhatsApp) e os empreendimentos em destaque, na
+ * hora em que a pessoa vai embora.
  *
  * Nenhum navegador avisa o site de que a aba vai fechar, então a saída é
  * adivinhada pelo gesto:
@@ -34,8 +32,6 @@ import type { CardEmpreendimento } from "@/lib/queries";
 const VISTO_NA_VISITA = "cs:saida";
 const ESPERA_MS = 5000;
 
-type Opcao = { id: string; nome: string };
-
 export function PopupSaida({
   olho,
   titulo,
@@ -43,7 +39,6 @@ export function PopupSaida({
   botao,
   tituloDestaques,
   destaques,
-  empreendimentos,
 }: {
   olho: string;
   titulo: string;
@@ -51,7 +46,6 @@ export function PopupSaida({
   botao: string;
   tituloDestaques: string;
   destaques: CardEmpreendimento[];
-  empreendimentos: Opcao[];
 }) {
   const caminho = usePathname();
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -158,11 +152,25 @@ export function PopupSaida({
                   {texto}
                 </p>
               ) : null}
-              <FormularioSaida
-                empreendimentos={empreendimentos}
-                origem={`popup-saida:${caminho}`}
-                botao={botao}
-              />
+              <Link
+                prefetch={false}
+                href={`/cadastro?origem=${encodeURIComponent(`popup-saida:${caminho}`)}`}
+                onClick={fechar}
+                className="botao-novo botao-novo-primario mt-7"
+              >
+                <span>{botao}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/site/seta.svg"
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="botao-novo-seta"
+                />
+              </Link>
+              <p className="mt-3 text-xs text-[var(--fg-tenue)]">
+                Algumas perguntas rápidas e você fala com a CS no WhatsApp.
+              </p>
             </div>
 
             {/* ------------------------------------ o que está em obra */}

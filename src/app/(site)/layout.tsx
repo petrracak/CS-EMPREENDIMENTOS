@@ -14,7 +14,7 @@ import { WhatsappFlutuante } from "@/components/site/whatsapp-flutuante";
 import { bool, lerConfigs, lerEmpresa, txt } from "@/lib/settings";
 import { temaDaFaixa } from "@/lib/temas-faixa";
 import { lerMensagemDaFaixa, lerTitulo } from "@/lib/texto-rico";
-import { listarDestaques, listarParaSelecao } from "@/lib/queries";
+import { listarDestaques } from "@/lib/queries";
 import { lerRastreamento } from "@/lib/rastreamento";
 import { dadosDaEmpresa, dadosDoSite } from "@/lib/seo";
 
@@ -37,7 +37,7 @@ export default async function LayoutDoSite({
 }: {
   children: React.ReactNode;
 }) {
-  const [configs, empresa, destaques, empreendimentos] = await Promise.all([
+  const [configs, empresa, destaques] = await Promise.all([
     lerConfigs([
       "faixa_campanha",
       "banner_campanha",
@@ -47,7 +47,6 @@ export default async function LayoutDoSite({
     ]),
     lerEmpresa(),
     listarDestaques(3),
-    listarParaSelecao(),
   ]);
 
   const faixa = configs.faixa_campanha;
@@ -94,7 +93,6 @@ export default async function LayoutDoSite({
             "Ou conheça o que está em obra",
           )}
           destaques={destaques}
-          empreendimentos={empreendimentos}
         />
       ) : null}
 

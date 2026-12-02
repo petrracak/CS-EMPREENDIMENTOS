@@ -31,7 +31,7 @@ export default async function EditarEmpreendimento({
          caracteristicas:empreendimento_caracteristicas (texto, ordem),
          diferenciais:empreendimento_diferenciais (texto, ordem),
          referencias:empreendimento_referencias (texto, ordem),
-         imagens:empreendimento_imagens (id, url, legenda, categoria, ordem),
+         imagens:empreendimento_imagens (id, url, categoria, ordem),
          videos:empreendimento_videos (id, tipo, url, capa, titulo, ordem)`,
       )
       .eq("id", id)
@@ -99,7 +99,7 @@ export default async function EditarEmpreendimento({
               imagens={item.imagens ?? []}
               categoria="galeria"
               titulo="Galeria de fotos"
-              apoio="As fotos do projeto, num carrossel na página. A legenda aparece embaixo de cada uma; as setas mudam a ordem."
+              apoio="As fotos do projeto pronto, num carrossel na página, sem legenda. As setas mudam a ordem."
             />
             <GerenciadorImagens
               empreendimentoId={item.id}
@@ -107,7 +107,7 @@ export default async function EditarEmpreendimento({
               imagens={item.imagens ?? []}
               categoria="planta"
               titulo="Plantas"
-              apoio="As plantas baixas do projeto, mostradas inteiras e sem corte, num carrossel no fundo verde. Use a legenda para dizer qual é (ex.: Planta da casa de 56 m²)."
+              apoio="As plantas baixas do projeto, mostradas inteiras, sem corte e sem caixa em volta, num carrossel no fundo verde. Prefira PNG com fundo transparente."
             />
             <GerenciadorVideos
               empreendimentoId={item.id}

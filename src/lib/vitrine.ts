@@ -46,7 +46,6 @@ type Linha = {
   imagens:
     | {
         url: string;
-        legenda: string | null;
         categoria: string;
         ordem: number;
       }[]
@@ -58,7 +57,7 @@ export async function fotosDaVitrine(): Promise<FotoVitrine[]> {
   const { data } = await supabase
     .from("empreendimentos")
     .select(
-      "nome, destaque, ordem, imagem_principal, imagens:empreendimento_imagens (url, legenda, categoria, ordem)",
+      "nome, destaque, ordem, imagem_principal, imagens:empreendimento_imagens (url, categoria, ordem)",
     )
     .eq("status", "publicado");
 
@@ -76,7 +75,7 @@ export async function fotosDaVitrine(): Promise<FotoVitrine[]> {
           .filter(
             (i) =>
               i.categoria === "galeria" &&
-              !FORA.test(`${i.url} ${i.legenda ?? ""}`),
+              !FORA.test(i.url),
           )
           .sort((a, b) => a.ordem - b.ordem)
           .map((i) => i.url),

@@ -1,22 +1,42 @@
 import type { Metadata } from "next";
 
-import { FormularioCompleto } from "@/components/site/formulario-lead";
-import { BotaoExterno, Olho, Secao, Titulo } from "@/components/site/ui";
+import { FormularioPassos } from "@/components/site/formulario-passos";
+import { Simbolo } from "@/components/site/logo";
 import { createPublicClient } from "@/lib/supabase/public";
 import { listarParaSelecao } from "@/lib/queries";
 import { lerConfig, lerEmpresa, txt } from "@/lib/settings";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/cadastro" },
-  title: "Cadastre-se",
+  title: "Quero ser atendido",
   description:
-    "Deixe seus dados e receba o atendimento de um consultor da CS com as opções certas para o seu perfil.",
+    "Responda algumas perguntas rápidas e fale com um consultor da CS pelo WhatsApp, com as opções certas para o seu perfil.",
 };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** wa.me com o número da CS, para a mensagem ir pronta. */
+function linkDoWhatsapp(numero: string, link: string) {
+  let d = numero.replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  return d.length >= 12 ? `https://wa.me/${d}` : link;
+}
+
+/**
+ * O cadastro, uma pergunta por vez (ver formulario-passos.tsx). Todo
+ * botão de "quero ser atendido" do site traz para cá:
+ *   ?empreendimento=slug   vem da ficha; a pergunta do empreendimento sai
+ *   ?unidade=id            vem do catálogo de unidades
+ *   ?origem=...            de onde veio (o pop-up de saída, por exemplo)
+ */
 export default async function PaginaCadastro({
   searchParams,
 }: {
-  searchParams: Promise<{ empreendimento?: string; unidade?: string }>;
+  searchParams: Promise<{
+    empreendimento?: string;
+    unidade?: string;
+    origem?: string;
+  }>;
 }) {
   const busca = await searchParams;
   const [config, empresa, empreendimentos] = await Promise.all([
@@ -24,12 +44,10 @@ export default async function PaginaCadastro({
     lerEmpresa(),
     listarParaSelecao(),
   ]);
+  const supabase = createPublicClient();
 
-  // Quem chega de uma unidade traz o empreendimento pelo slug; aqui ele
-  // vira id, que é o que o formulário grava.
   let empreendimentoPadrao: string | undefined;
   if (busca.empreendimento) {
-    const supabase = createPublicClient();
     const { data } = await supabase
       .from("empreendimentos")
       .select("id")
@@ -38,74 +56,44 @@ export default async function PaginaCadastro({
     empreendimentoPadrao = data?.id;
   }
 
+  let unidade: { id: string; identificacao: string } | undefined;
+  if (busca.unidade && UUID.test(busca.unidade)) {
+    const { data } = await supabase
+      .from("unidades")
+      .select("id, identificacao, empreendimento_id")
+      .eq("id", busca.unidade)
+      .maybeSingle();
+    if (data) {
+      unidade = { id: data.id, identificacao: data.identificacao };
+      empreendimentoPadrao ??= data.empreendimento_id ?? undefined;
+    }
+  }
+
+  const origem = (
+    busca.origem ||
+    (busca.empreendimento ? `/empreendimentos/${busca.empreendimento}` : "/cadastro")
+  ).slice(0, 200);
+
   return (
-    <Secao className="pt-14 md:pt-20">
-      <div className="grid gap-12 lg:grid-cols-[1fr_0.8fr] lg:gap-16">
-        <div>
-          <div data-revelar className="max-w-xl">
-            <Olho>Atendimento</Olho>
-            <Titulo
-              nivel="h1"
-              antes="Cadastre-se e receba"
-              destaque="atendimento"
-              className="text-display-md mt-5"
-            />
-            <p className="mt-5 leading-relaxed text-[var(--fg-suave)]">
-              {txt(config, "texto")}
-            </p>
-          </div>
-
-          <FormularioCompleto
-            empreendimentos={empreendimentos}
-            empreendimentoPadrao={empreendimentoPadrao}
-            unidadePadrao={busca.unidade}
-            consentimento={txt(config, "consentimento")}
-            botao={txt(config, "botao", "Quero ser atendido")}
-            sucessoTitulo={txt(config, "sucesso_titulo")}
-            sucessoTexto={txt(config, "sucesso_texto")}
-          />
-        </div>
-
-        {/* ------------------------------------------- caminho alternativo */}
-        <aside
-          data-revelar
-          className="h-fit rounded-2xl bg-[var(--bg-tinta)] p-8 lg:sticky lg:top-28"
-        >
-          <h2 className="font-display text-xl font-medium text-white">
-            Prefere falar agora?
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-white/65">
-            {txt(config, "alternativa")}
-          </p>
-          <BotaoExterno
-            href={empresa.whatsapp_link}
-            aparencia="claro"
-            icone="zap"
-            className="mt-7"
-          >
-            Chamar no WhatsApp
-          </BotaoExterno>
-
-          <dl className="mt-9 space-y-5 border-t border-white/10 pt-7 text-sm">
-            <div>
-              <dt className="text-xs tracking-wide text-[var(--color-ouro-300)] uppercase">
-                Escritório
-              </dt>
-              <dd className="mt-1.5 leading-relaxed text-white/65">
-                {empresa.endereco}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs tracking-wide text-[var(--color-ouro-300)] uppercase">
-                E-mail
-              </dt>
-              <dd className="mt-1.5 break-all text-white/65">
-                {empresa.email}
-              </dd>
-            </div>
-          </dl>
-        </aside>
+    <section className="relative isolate overflow-hidden bg-[linear-gradient(to_bottom,#ebfff6,var(--bg)_22rem)]">
+      <Simbolo
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -bottom-24 -z-10 hidden h-[34rem] w-auto text-[#004527]/[0.035] md:block"
+      />
+      <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-3xl flex-col px-4 pt-10 pb-16 sm:px-8 sm:pt-16 md:pb-24">
+        <FormularioPassos
+          empreendimentos={empreendimentos}
+          empreendimentoPadrao={empreendimentoPadrao}
+          unidade={unidade}
+          origem={origem}
+          whatsapp={linkDoWhatsapp(empresa.whatsapp, empresa.whatsapp_link)}
+          consentimento={txt(
+            config,
+            "consentimento",
+            "Concordo em receber contato da CS Empreendimentos pelos dados informados. Meus dados serão usados apenas para o atendimento comercial.",
+          )}
+        />
       </div>
-    </Secao>
+    </section>
   );
 }

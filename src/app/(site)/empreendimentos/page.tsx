@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/empreendimentos" },
   title: "Empreendimentos em Santarém",
   description:
-    "Casas, apartamentos e terrenos da CS em Santarém, em obra e já entregues. Veja as unidades de cada empreendimento.",
+    "Casas, apartamentos e flats da CS em Santarém, em obra e já entregues. Veja as unidades de cada empreendimento.",
 };
 
 export default async function PaginaEmpreendimentos() {

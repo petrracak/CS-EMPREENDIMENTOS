@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-type Foto = { id: string; url: string; legenda: string | null };
+type Foto = { id: string; url: string };
 
 /**
  * Carrossel de fotos, com visor em tela cheia.
@@ -16,17 +16,24 @@ type Foto = { id: string; url: string; legenda: string | null };
  * faixa com rolagem e encaixe, sem biblioteca), com as setas ou com o
  * teclado. O clique abre a foto inteira no visor.
  *
- * Em "planta", a imagem aparece inteira sobre fundo branco, sem corte:
- * planta cortada não serve para nada.
+ * Em "planta", a imagem aparece inteira, no formato dela e sem caixa em
+ * volta (planta cortada não serve para nada): o slide tem a largura que
+ * a planta pede, com teto de altura para caber na tela do celular e não
+ * virar um painel gigante no computador. O detalhe fica para o visor.
+ *
+ * Sem legendas: as fotos falam sozinhas, a pedido da CS.
  */
 export function Galeria({
   fotos,
+  nome,
   tipo = "foto",
   escuro = false,
 }: {
   fotos: Foto[];
+  /** Nome do empreendimento, para o texto alternativo das imagens. */
+  nome: string;
   tipo?: "foto" | "planta";
-  /** Sobre fundo verde: setas e legenda claras. */
+  /** Sobre fundo verde: setas e contador claros. */
   escuro?: boolean;
 }) {
   const faixa = useRef<HTMLDivElement>(null);
@@ -73,55 +80,60 @@ export function Galeria({
       <div className="relative">
         <div
           ref={faixa}
-          className="galeria-faixa flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            "galeria-faixa flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden",
+            planta && "items-center",
+          )}
         >
-          {fotos.map((foto, i) => (
-            <figure
-              key={foto.id}
-              className={cn(
-                "w-[86%] shrink-0 snap-start sm:w-[72%] lg:w-[64%]",
-                fotos.length === 1 && "w-full sm:w-full lg:w-full",
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => setAberta(i)}
-                aria-label={`Ampliar ${foto.legenda ?? `imagem ${i + 1}`}`}
+          {fotos.map((foto, i) => {
+            const texto = `${planta ? "Planta" : "Imagem"} ${i + 1} do ${nome}`;
+            return planta ? (
+              <div key={foto.id} className="shrink-0 snap-start">
+                <button
+                  type="button"
+                  onClick={() => setAberta(i)}
+                  aria-label={`Ampliar: ${texto}`}
+                  className="group relative block overflow-hidden rounded-2xl"
+                >
+                  <Image
+                    src={foto.url}
+                    alt={texto}
+                    width={1600}
+                    height={1000}
+                    sizes="(max-width: 640px) 86vw, (max-width: 1024px) 72vw, 1024px"
+                    // Altura e largura automáticas, com teto: a imagem
+                    // encolhe no formato dela até caber nos dois limites.
+                    className="planta-slide block h-auto w-auto"
+                  />
+                  <Ampliar />
+                </button>
+              </div>
+            ) : (
+              <div
+                key={foto.id}
                 className={cn(
-                  "group relative block w-full overflow-hidden rounded-2xl",
-                  planta
-                    ? "aspect-[4/3] bg-white"
-                    : "aspect-[4/3] bg-[var(--bg-fundo)] sm:aspect-[16/10]",
+                  "w-[86%] shrink-0 snap-start sm:w-[72%] lg:w-[64%]",
+                  fotos.length === 1 && "w-full sm:w-full lg:w-full",
                 )}
               >
-                <Image
-                  src={foto.url}
-                  alt={foto.legenda ?? ""}
-                  fill
-                  sizes="(max-width: 640px) 86vw, (max-width: 1024px) 72vw, 760px"
-                  className={cn(
-                    "transition-transform duration-[1600ms] [transition-timing-function:var(--ease-lento)]",
-                    planta
-                      ? "object-contain p-4 sm:p-6"
-                      : "object-cover group-hover:scale-[1.04]",
-                  )}
-                />
-                <span className="absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#004527] opacity-0 shadow transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                  <Expand className="h-4 w-4" />
-                </span>
-              </button>
-              {foto.legenda ? (
-                <figcaption
-                  className={cn(
-                    "mt-3 text-sm",
-                    escuro ? "text-white/75" : "text-[var(--fg-suave)]",
-                  )}
+                <button
+                  type="button"
+                  onClick={() => setAberta(i)}
+                  aria-label={`Ampliar: ${texto}`}
+                  className="group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[var(--bg-fundo)] sm:aspect-[16/10]"
                 >
-                  {foto.legenda}
-                </figcaption>
-              ) : null}
-            </figure>
-          ))}
+                  <Image
+                    src={foto.url}
+                    alt={texto}
+                    fill
+                    sizes="(max-width: 640px) 86vw, (max-width: 1024px) 72vw, 760px"
+                    className="object-cover transition-transform duration-[1600ms] [transition-timing-function:var(--ease-lento)] group-hover:scale-[1.04]"
+                  />
+                  <Ampliar />
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         {fotos.length > 1 ? (
@@ -156,11 +168,19 @@ export function Galeria({
         <Visor
           fotos={fotos}
           inicial={aberta}
-          planta={planta}
+          nome={nome}
           aoFechar={() => setAberta(null)}
         />
       ) : null}
     </>
+  );
+}
+
+function Ampliar() {
+  return (
+    <span className="absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#004527] opacity-0 shadow transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <Expand className="h-4 w-4" />
+    </span>
   );
 }
 
@@ -198,12 +218,12 @@ function Seta({
 function Visor({
   fotos,
   inicial,
-  planta,
+  nome,
   aoFechar,
 }: {
   fotos: Foto[];
   inicial: number;
-  planta: boolean;
+  nome: string;
   aoFechar: () => void;
 }) {
   const [i, setI] = useState(inicial);
@@ -253,18 +273,15 @@ function Visor({
       </div>
 
       <div
-        className={cn(
-          "relative mx-4 flex-1 sm:mx-10",
-          planta && "rounded-2xl bg-white",
-        )}
+        className="relative mx-4 flex-1 sm:mx-10"
         onClick={(e) => e.stopPropagation()}
       >
         <Image
           src={foto.url}
-          alt={foto.legenda ?? ""}
+          alt={`Imagem ${i + 1} do ${nome}`}
           fill
           sizes="100vw"
-          className={cn("object-contain", planta && "p-4")}
+          className="object-contain"
         />
       </div>
 
@@ -280,11 +297,8 @@ function Visor({
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <p className="flex-1 text-center text-sm text-white/75">
-          {foto.legenda}
-          <span className="tabular ml-3 text-white/45">
-            {i + 1} / {fotos.length}
-          </span>
+        <p className="tabular flex-1 text-center text-sm text-white/60">
+          {i + 1} / {fotos.length}
         </p>
         <button
           type="button"

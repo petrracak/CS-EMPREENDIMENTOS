@@ -36,7 +36,7 @@ export default async function PaginaUnidades({
       <Cabecalho
         voltar={{ href: `/admin/empreendimentos/${item.id}`, rotulo: item.nome }}
         titulo="Unidades"
-        descricao="As casas, apartamentos ou lotes deste empreendimento. No site, cada unidade disponível leva o interessado ao cadastro já preenchido."
+        descricao="As casas ou apartamentos deste empreendimento. No site, cada unidade disponível leva o interessado ao cadastro já preenchido."
       />
       <GerenciadorUnidades
         empreendimentoId={item.id}

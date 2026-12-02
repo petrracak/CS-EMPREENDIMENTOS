@@ -28,7 +28,7 @@ import { MapaPreguicoso } from "@/components/site/mapa-preguicoso";
 import { VideosEmpreendimento } from "@/components/site/videos-empreendimento";
 import { prepararVideo, type TipoVideo, type VideoPronto } from "@/lib/videos";
 import { iconeDoTexto } from "@/components/site/icone-do-item";
-import { FormularioCurto } from "@/components/site/formulario-lead";
+import { BotaoNovo } from "@/components/site/botao-novo";
 import { Simbolo } from "@/components/site/logo";
 import { Paragrafos } from "@/components/site/texto";
 import { Unidades } from "@/components/site/unidades";
@@ -41,7 +41,6 @@ import {
 } from "@/components/site/ui";
 import {
   lerEmpreendimento,
-  listarParaSelecao,
   listarSlugs,
 } from "@/lib/queries";
 import { urlDaMidia } from "@/lib/midia";
@@ -97,10 +96,9 @@ export default async function PaginaEmpreendimento({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [item, empresa, empreendimentos] = await Promise.all([
+  const [item, empresa] = await Promise.all([
     lerEmpreendimento(slug),
     lerEmpresa(),
-    listarParaSelecao(),
   ]);
 
   if (!item) notFound();
@@ -401,7 +399,7 @@ export default async function PaginaEmpreendimento({
             ) : null}
 
             <div data-revelar className="mt-9 flex flex-wrap gap-3">
-              <BotaoLink href="#formulario">
+              <BotaoLink href={`/cadastro?empreendimento=${item.slug}`}>
                 {textoUtil(item.botao_primario) ?? "Quero atendimento"}
               </BotaoLink>
               <BotaoExterno
@@ -501,7 +499,7 @@ export default async function PaginaEmpreendimento({
             ) : null}
           </div>
           <div data-revelar className="mt-10">
-            <Galeria fotos={galeria} />
+            <Galeria fotos={galeria} nome={item.nome} />
           </div>
         </Secao>
       ) : null}
@@ -529,7 +527,7 @@ export default async function PaginaEmpreendimento({
             </h2>
           </div>
           <div data-revelar className="mt-10">
-            <Galeria fotos={plantas} tipo="planta" escuro />
+            <Galeria fotos={plantas} nome={item.nome} tipo="planta" escuro />
           </div>
         </Secao>
       ) : null}
@@ -723,31 +721,48 @@ export default async function PaginaEmpreendimento({
             titulo="Cadastro de interessados"
             texto="Deixe seus dados e receba um atendimento feito para o seu perfil."
             acao={
-              <BotaoLink href="#formulario" className="mt-5">
+              <BotaoLink
+                href={`/cadastro?empreendimento=${item.slug}`}
+                className="mt-5"
+              >
                 Quero ser atendido
               </BotaoLink>
             }
           />
         </div>
 
+        {/* O cadastro é uma pergunta por vez, em /cadastro, e termina no
+            WhatsApp da CS. Aqui fica só o convite, já com este
+            empreendimento escolhido. */}
         <div
           id="formulario"
           data-revelar
-          className="mt-14 scroll-mt-28 rounded-2xl border border-[var(--borda)] bg-white p-6 sm:p-10"
+          data-luz
+          className="mt-14 flex scroll-mt-28 flex-col gap-8 rounded-2xl border border-[var(--borda)] bg-white p-6 sm:p-10 md:flex-row md:items-center md:justify-between"
         >
           <div className="max-w-xl">
             <h3 className="text-2xl font-light tracking-[-0.05em] text-[#28513f]">
               Tenho interesse neste empreendimento
             </h3>
             <p className="mt-3 leading-relaxed text-[var(--fg-suave)]">
-              Deixe seus dados e receba o atendimento de um consultor da CS.
+              Responda algumas perguntas rápidas e fale com um consultor da
+              CS pelo WhatsApp, já com o seu perfil.
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-xs text-[var(--fg-tenue)]">
+              <span aria-hidden className="flex gap-1">
+                <span className="h-1 w-6 rounded-full bg-[#00ab61]" />
+                <span className="h-1 w-6 rounded-full bg-[#00ab61]/40" />
+                <span className="h-1 w-6 rounded-full bg-[#00ab61]/20" />
+              </span>
+              Menos de um minuto
             </p>
           </div>
-          <FormularioCurto
-            empreendimentos={empreendimentos}
-            empreendimentoPadrao={item.id}
-            origem={`/empreendimentos/${item.slug}`}
-          />
+          <BotaoNovo
+            href={`/cadastro?empreendimento=${item.slug}`}
+            className="shrink-0"
+          >
+            Quero ser atendido
+          </BotaoNovo>
         </div>
       </Secao>
 
