@@ -6,12 +6,20 @@ import { urlDaMidia } from "@/lib/midia";
  * definitivo do site, os dados estruturados (schema.org) e as listas do
  * sitemap e do llms.txt.
  *
- * O domínio vem de NEXT_PUBLIC_SITE_URL. Quando o domínio da CS apontar
- * para o site, basta trocar a variável na Vercel e publicar de novo:
- * canonical, sitemap, robots e dados estruturados acompanham.
+ * O endereço oficial é o subdomínio da CS, e ele fica aqui no código: todo
+ * deploy de produção (push na main) já sai com ele no canonical, no
+ * sitemap, no robots e nos dados estruturados, sem depender de variável
+ * na Vercel. Fora da produção (prévia da Vercel, computador) vale
+ * NEXT_PUBLIC_SITE_URL, e sem ela, localhost.
+ *
+ * O endereço antigo da Vercel redireciona para este (next.config.ts).
  */
+export const DOMINIO_PRINCIPAL = "https://csempreendimentos.csstm.com.br";
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  process.env.VERCEL_ENV === "production"
+    ? DOMINIO_PRINCIPAL
+    : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000")
 ).replace(/\/+$/, "");
 
 /** Caminho do site ("/blog") ou da mídia ("empreendimentos/x.webp") → URL completa. */

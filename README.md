@@ -142,11 +142,17 @@ prévia embaixo da caixa. Fotos e plantas em carrossel (`galeria.tsx`), mapa
 do Google embutido pelo endereço e barra "Acompanhe a obra" quando o campo
 `andamento_obra` tem número.
 
-**SEO e IAs.** O domínio vem de `NEXT_PUBLIC_SITE_URL` (`src/lib/seo.ts`):
-canonical, `sitemap.xml`, `robots.txt` (aberto também para os robôs de IA),
-`/llms.txt` e os dados estruturados (empresa, empreendimento, publicação,
-trilha e perguntas frequentes) acompanham a variável. Ao trocar o domínio,
-troque a variável e publique de novo.
+**Endereço.** O site oficial é https://csempreendimentos.csstm.com.br
+(CNAME na Cloudflare da CS, só DNS, apontando para a Vercel). Todo push na
+`main` publica nele. O endereço antigo, `cs-empreendimentos-five.vercel.app`,
+redireciona para a mesma página no subdomínio (`next.config.ts`).
+
+**SEO e IAs.** O domínio de produção está em `DOMINIO_PRINCIPAL`
+(`src/lib/seo.ts`): canonical, `sitemap.xml`, `robots.txt` (aberto também
+para os robôs de IA), `/llms.txt` e os dados estruturados (empresa,
+empreendimento, publicação, trilha e perguntas frequentes) saem dele. Fora
+da produção vale `NEXT_PUBLIC_SITE_URL`. Para trocar de domínio, troque a
+constante, o redirecionamento do `next.config.ts` e publique.
 
 **Segurança.** Login com limite de tentativas (5 erros por conta ou 20 por
 IP em 15 minutos) e cadastro com limite por visitante, guardados em

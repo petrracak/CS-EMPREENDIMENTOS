@@ -120,7 +120,18 @@ const nextConfig: NextConfig = {
   // A home nova foi testada em /home-nova antes de virar a página inicial;
   // quem guardou o link cai na home.
   async redirects() {
-    return [{ source: "/home-nova", destination: "/", permanent: true }];
+    return [
+      { source: "/home-nova", destination: "/", permanent: true },
+      // O endereço provisório da Vercel leva para o subdomínio da CS, na
+      // mesma página, para o Google juntar tudo num endereço só. As
+      // prévias da Vercel têm outro nome e continuam abrindo normalmente.
+      {
+        source: "/:caminho*",
+        has: [{ type: "host", value: "cs-empreendimentos-five.vercel.app" }],
+        destination: "https://csempreendimentos.csstm.com.br/:caminho*",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [
