@@ -6,7 +6,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { enviarCadastro } from "@/app/actions/leads";
 import { Whatsapp } from "@/components/icones-sociais";
 import { registrarConversao } from "@/lib/conversao";
-import { cn } from "@/lib/utils";
+import {
+  comNome,
+  type ConfigFormulario,
+  type Pergunta,
+} from "@/lib/formulario";
 
 /**
  * Quem já se cadastrou não vê mais o pop-up de saída naquele navegador.
@@ -19,7 +23,10 @@ export const MARCA_CADASTRO = "cs:cadastrado";
  * Todo lugar do site que pedia nome e telefone agora tem só um botão que
  * traz para cá (/cadastro), com o empreendimento já escolhido quando a
  * pessoa vem da ficha. Uma barra no topo mostra quanto falta; Enter
- * avança, as letras escolhem a opção, e a seta volta.
+ * avança, as letras escolhem a opção, e o botão "Voltar" volta.
+ *
+ * As perguntas, a ordem, as opções e o que é obrigatório vêm do painel
+ * (Conteúdo → Formulário; ver lib/formulario.ts).
  *
  * No fim não há "enviar": o botão é um link para o WhatsApp da CS com a
  * mensagem pronta, com todas as respostas. No mesmo clique o cadastro é
@@ -31,54 +38,24 @@ export const MARCA_CADASTRO = "cs:cadastrado";
 
 type Opcao = { id: string; nome: string };
 
-type Respostas = {
-  nome: string;
-  contato: string;
-  empreendimento_id: string;
-  objetivo: string;
-  profissao: string;
-  renda_mensal: string;
-  valor_entrada: string;
-};
-
+/** Uma pergunta já pronta para a tela (o texto com o nome, as opções). */
 type Passo =
   | {
-      chave: "nome" | "contato" | "profissao";
-      tipo: "texto";
-      pergunta: string;
-      apoio?: string;
-      opcional?: boolean;
+      id: string;
+      pergunta: Pergunta;
+      tipo: "texto" | "numero" | "telefone";
+      titulo: string;
     }
   | {
-      chave: "empreendimento_id" | "objetivo" | "renda_mensal" | "valor_entrada";
+      id: string;
+      pergunta: Pergunta;
       tipo: "escolha";
-      pergunta: string;
-      apoio?: string;
+      titulo: string;
       opcoes: { valor: string; rotulo: string }[];
     }
-  | { chave: "fim"; tipo: "fim"; pergunta: string; apoio?: string };
+  | { id: "fim"; tipo: "fim"; titulo: string; apoio: string };
 
 const LETRAS = "ABCDEFGHIJKLMNOP";
-
-const RENDA = [
-  "Até R$ 3 mil",
-  "De R$ 3 mil a R$ 6 mil",
-  "De R$ 6 mil a R$ 10 mil",
-  "De R$ 10 mil a R$ 20 mil",
-  "Acima de R$ 20 mil",
-  "Prefiro não dizer",
-];
-
-const ENTRADA = [
-  "Ainda não tenho",
-  "Até R$ 20 mil",
-  "De R$ 20 mil a R$ 50 mil",
-  "De R$ 50 mil a R$ 100 mil",
-  "Acima de R$ 100 mil",
-  "Ainda não sei",
-];
-
-const OBJETIVO = ["Para morar", "Para investir", "Os dois"];
 
 /** (93) 99141-5334, enquanto a pessoa digita. */
 function mascararTelefone(valor: string) {
@@ -95,6 +72,7 @@ function primeiroNome(nome: string) {
 }
 
 export function FormularioPassos({
+  config,
   empreendimentos,
   empreendimentoPadrao,
   unidade,
@@ -102,6 +80,9 @@ export function FormularioPassos({
   whatsapp,
   consentimento,
 }: {
+  /** As perguntas, na ordem do painel (ver lib/formulario.ts). */
+  config: ConfigFormulario;
+  /** Os empreendimentos da pergunta, já filtrados pelo painel. */
   empreendimentos: Opcao[];
   /** Id do empreendimento de quem veio da ficha: a pergunta é pulada. */
   empreendimentoPadrao?: string;
@@ -112,15 +93,21 @@ export function FormularioPassos({
   whatsapp: string;
   consentimento: string;
 }) {
-  const [r, setR] = useState<Respostas>({
-    nome: "",
-    contato: "",
-    empreendimento_id: empreendimentoPadrao ?? "",
-    objetivo: "",
-    profissao: "",
-    renda_mensal: "",
-    valor_entrada: "",
-  });
+  const ativas = useMemo(
+    () =>
+      config.perguntas.filter(
+        (p) =>
+          p.ativa &&
+          !(p.campo === "empreendimento" && (empreendimentoPadrao || !empreendimentos.length)),
+      ),
+    [config, empreendimentoPadrao, empreendimentos.length],
+  );
+  const idDo = (campo: string) =>
+    config.perguntas.find((p) => p.campo === campo)?.id ?? campo;
+
+  const [r, setR] = useState<Record<string, string>>(() =>
+    empreendimentoPadrao ? { [idDo("empreendimento")]: empreendimentoPadrao } : {},
+  );
   const [indice, setIndice] = useState(0);
   // A pergunta mais adiante já vista: quem volta encontra a resposta marcada.
   const [alcance, setAlcance] = useState(0);
@@ -131,76 +118,34 @@ export function FormularioPassos({
   const campo = useRef<HTMLInputElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
 
-  const nomeCurto = primeiroNome(r.nome);
-  const escolhido = empreendimentos.find((e) => e.id === r.empreendimento_id);
+  const resposta = (campoDaPergunta: string) => (r[idDo(campoDaPergunta)] ?? "").trim();
+  const nomeCurto = primeiroNome(resposta("nome"));
+  const escolhido = empreendimentos.find((e) => e.id === resposta("empreendimento"));
 
   const passos = useMemo<Passo[]>(() => {
-    const lista: Passo[] = [
-      {
-        chave: "nome",
-        tipo: "texto",
-        pergunta: "Para começar, qual é o seu nome?",
-        apoio: "Leva menos de um minuto. No fim, você fala com a CS direto no WhatsApp.",
-      },
-      {
-        chave: "contato",
-        tipo: "texto",
-        pergunta: nomeCurto
-          ? `Prazer, ${nomeCurto}! Qual é o seu WhatsApp?`
-          : "Qual é o seu WhatsApp?",
-        apoio: "Com DDD. É por ele que o consultor vai falar com você.",
-      },
-    ];
-    if (!empreendimentoPadrao && empreendimentos.length) {
-      lista.push({
-        chave: "empreendimento_id",
-        tipo: "escolha",
-        pergunta: "Qual empreendimento chamou a sua atenção?",
-        opcoes: [
-          ...empreendimentos.map((e) => ({ valor: e.id, rotulo: e.nome })),
-          { valor: "", rotulo: "Ainda não sei" },
-        ],
-      });
-    }
-    lista.push(
-      {
-        chave: "objetivo",
-        tipo: "escolha",
-        pergunta: "O imóvel é para morar ou para investir?",
-        opcoes: OBJETIVO.map((o) => ({ valor: o, rotulo: o })),
-      },
-      {
-        chave: "profissao",
-        tipo: "texto",
-        pergunta: "Qual é a sua profissão?",
-        apoio: "Ajuda o consultor a indicar o melhor caminho de financiamento.",
-        opcional: true,
-      },
-      {
-        chave: "renda_mensal",
-        tipo: "escolha",
-        pergunta: "Qual é a sua renda mensal, mais ou menos?",
-        apoio: "Fica só entre você e a CS.",
-        opcoes: RENDA.map((o) => ({ valor: o, rotulo: o })),
-      },
-      {
-        chave: "valor_entrada",
-        tipo: "escolha",
-        pergunta: "Quanto você tem hoje para a entrada?",
-        opcoes: ENTRADA.map((o) => ({ valor: o, rotulo: o })),
-      },
-      {
-        chave: "fim",
-        tipo: "fim",
-        pergunta: nomeCurto
-          ? `Tudo pronto, ${nomeCurto}. Agora é só chamar a CS.`
-          : "Tudo pronto. Agora é só chamar a CS.",
-        apoio:
-          "O WhatsApp abre com a sua mensagem escrita. É só enviar, e um consultor responde com as opções para o seu perfil.",
-      },
-    );
+    const lista: Passo[] = ativas.map((p) => {
+      const titulo = comNome(p.pergunta, nomeCurto);
+      if (p.tipo !== "escolha") return { id: p.id, pergunta: p, tipo: p.tipo, titulo };
+      const opcoes =
+        p.campo === "empreendimento"
+          ? [
+              ...empreendimentos.map((e) => ({ valor: e.id, rotulo: e.nome })),
+              { valor: "", rotulo: "Ainda não sei" },
+            ]
+          : p.opcoes.map((o) => ({ valor: o, rotulo: o }));
+      return { id: p.id, pergunta: p, tipo: "escolha", titulo, opcoes };
+    });
+    lista.push({
+      id: "fim",
+      tipo: "fim",
+      titulo: nomeCurto
+        ? `Tudo pronto, ${nomeCurto}. Agora é só chamar a CS.`
+        : "Tudo pronto. Agora é só chamar a CS.",
+      apoio:
+        "O WhatsApp abre com a sua mensagem escrita. É só enviar, e um consultor responde com as opções para o seu perfil.",
+    });
     return lista;
-  }, [empreendimentoPadrao, empreendimentos, nomeCurto]);
+  }, [ativas, empreendimentos, nomeCurto]);
 
   const passo = passos[Math.min(indice, passos.length - 1)];
   const total = passos.length;
@@ -215,34 +160,71 @@ export function FormularioPassos({
     alvo?.focus({ preventScroll: true });
   }, [indice]);
 
-  const mensagem = useMemo(() => {
-    const interesse = escolhido
-      ? `${escolhido.nome}${unidade ? ` (${unidade.identificacao})` : ""}`
-      : "Ainda não sei";
-    return [
-      "Olá! Vim pelo site da CS e quero ser atendido.",
-      "",
-      `Nome: ${r.nome.trim()}`,
-      `WhatsApp: ${r.contato}`,
-      `Interesse: ${interesse}`,
-      r.objetivo ? `Objetivo: ${r.objetivo}` : null,
-      r.profissao.trim() ? `Profissão: ${r.profissao.trim()}` : null,
-      r.renda_mensal ? `Renda mensal: ${r.renda_mensal}` : null,
-      r.valor_entrada ? `Entrada: ${r.valor_entrada}` : null,
-    ]
-      .filter((l) => l !== null)
-      .join("\n");
-  }, [r, escolhido, unidade]);
+  /** O que foi respondido, na ordem, com o rótulo de cada pergunta. */
+  const respondidas = useMemo(() => {
+    const linhas: { pergunta: Pergunta; rotulo: string; valor: string }[] = [];
+    for (const p of ativas) {
+      const bruto = (r[p.id] ?? "").trim();
+      if (p.campo === "empreendimento") {
+        linhas.push({
+          pergunta: p,
+          rotulo: p.rotulo,
+          valor: escolhido
+            ? `${escolhido.nome}${unidade ? ` (${unidade.identificacao})` : ""}`
+            : "Ainda não sei",
+        });
+      } else if (bruto) {
+        linhas.push({
+          pergunta: p,
+          rotulo: p.rotulo,
+          valor: p.campo === "idade" ? `${bruto} anos` : bruto,
+        });
+      }
+    }
+    // Veio da ficha: o interesse não foi perguntado, mas vai na mensagem.
+    if (empreendimentoPadrao && escolhido) {
+      const p = config.perguntas.find((x) => x.campo === "empreendimento");
+      linhas.splice(Math.min(2, linhas.length), 0, {
+        pergunta: p ?? ativas[0],
+        rotulo: p?.rotulo || "Interesse",
+        valor: `${escolhido.nome}${unidade ? ` (${unidade.identificacao})` : ""}`,
+      });
+    }
+    return linhas;
+  }, [ativas, r, escolhido, unidade, empreendimentoPadrao, config.perguntas]);
+
+  const mensagem = useMemo(
+    () =>
+      [
+        "Olá! Vim pelo site da CS e quero ser atendido.",
+        "",
+        ...respondidas.map((l) => `${l.rotulo}: ${l.valor}`),
+      ].join("\n"),
+    [respondidas],
+  );
 
   const linkZap = /wa\.me\/\d/.test(whatsapp)
     ? `${whatsapp}?text=${encodeURIComponent(mensagem)}`
     : whatsapp;
 
   function conferir(): string | null {
-    if (passo.chave === "nome" && r.nome.trim().length < 2)
+    if (passo.tipo === "fim") return null;
+    const p = passo.pergunta;
+    const valor = (r[p.id] ?? "").trim();
+    if (p.campo === "nome" && valor.length < 2)
       return "Escreva o seu nome para a gente seguir.";
-    if (passo.chave === "contato" && r.contato.replace(/\D/g, "").length < 10)
+    if (p.tipo === "telefone" && valor.replace(/\D/g, "").length < 10)
       return "Confira o número: ele precisa do DDD, como (93) 99999-9999.";
+    if (!valor && p.obrigatoria)
+      return p.tipo === "escolha"
+        ? "Escolha uma das opções para continuar."
+        : "Responda esta pergunta para continuar.";
+    if (valor && p.tipo === "numero") {
+      const n = Number(valor);
+      if (!Number.isFinite(n)) return "Use só números.";
+      if (p.campo === "idade" && (n < 16 || n > 100))
+        return "Confira a idade: escreva só o número, como 32.";
+    }
     return null;
   }
 
@@ -268,8 +250,8 @@ export function FormularioPassos({
     irPara(indice - 1);
   }
 
-  function escolher(chave: keyof Respostas, valor: string) {
-    setR((atual) => ({ ...atual, [chave]: valor }));
+  function escolher(id: string, valor: string) {
+    setR((atual) => ({ ...atual, [id]: valor }));
     setErro(null);
     // Um respiro para a pessoa ver a marca na opção antes de passar.
     window.setTimeout(() => irPara(indice + 1), 260);
@@ -285,7 +267,7 @@ export function FormularioPassos({
       const opcao = i >= 0 ? passo.opcoes[i] : undefined;
       if (opcao && e.key.length === 1) {
         e.preventDefault();
-        escolher(passo.chave, opcao.valor);
+        escolher(passo.id, opcao.valor);
       }
     };
     window.addEventListener("keydown", aoTeclar);
@@ -303,14 +285,17 @@ export function FormularioPassos({
     }
     setErro(null);
     const dados = new FormData();
-    dados.set("nome", r.nome.trim());
-    dados.set("contato", r.contato);
-    dados.set("profissao", r.profissao.trim());
-    dados.set("renda_mensal", r.renda_mensal);
-    dados.set("valor_entrada", r.valor_entrada);
-    dados.set("empreendimento_id", r.empreendimento_id);
+    dados.set("nome", resposta("nome"));
+    dados.set("contato", resposta("contato"));
+    dados.set("profissao", resposta("profissao"));
+    dados.set("renda_mensal", resposta("renda"));
+    dados.set("valor_entrada", resposta("entrada"));
+    dados.set("empreendimento_id", escolhido?.id ?? "");
     dados.set("unidade_id", unidade?.id ?? "");
-    dados.set("mensagem", r.objetivo ? `Objetivo: ${r.objetivo}` : "");
+    dados.set(
+      "respostas",
+      JSON.stringify(respondidas.map((l) => ({ pergunta: l.rotulo, resposta: l.valor }))),
+    );
     dados.set("origem", origem);
     dados.set("consentimento", "on");
     if (!enviado) {
@@ -325,61 +310,62 @@ export function FormularioPassos({
     setEnviado(true);
   }
 
-  const valorDoPasso =
-    passo.tipo === "texto" ? r[passo.chave] : passo.tipo === "escolha" ? r[passo.chave] : "";
+  const valorDoPasso = passo.tipo === "fim" ? "" : (r[passo.id] ?? "");
+  const opcional = passo.tipo !== "fim" && !passo.pergunta.obrigatoria;
 
   return (
     <div className="passos">
       {/* ----------------------------------------------- barra e volta */}
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={voltar}
-          disabled={indice === 0}
-          aria-label="Voltar para a pergunta anterior"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--borda)] text-[#28513f] transition-[opacity,border-color,background-color] duration-300 hover:border-[#00ab61] hover:bg-white disabled:pointer-events-none disabled:opacity-0"
+      <div>
+        <div
+          role="progressbar"
+          aria-label="Andamento do cadastro"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progresso * 100)}
+          className="passos-barra"
         >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <div className="flex-1">
-          <div
-            role="progressbar"
-            aria-label="Andamento do cadastro"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progresso * 100)}
-            className="passos-barra"
-          >
-            <span style={{ transform: `scaleX(${Math.max(progresso, 0.04)})` }} />
-          </div>
-          <p className="tabular mt-2 text-xs text-[var(--fg-tenue)]">
+          <span style={{ transform: `scaleX(${Math.max(progresso, 0.04)})` }} />
+        </div>
+        <div className="mt-3 flex min-h-10 items-center justify-between gap-4">
+          <p className="tabular text-xs text-[var(--fg-tenue)]">
             {passo.tipo === "fim"
               ? "Última etapa"
               : `Pergunta ${indice + 1} de ${total - 1}`}
           </p>
+          {indice > 0 ? (
+            <button
+              type="button"
+              onClick={voltar}
+              className="passos-voltar"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </button>
+          ) : null}
         </div>
       </div>
 
       {/* ---------------------------------------------- a pergunta */}
       <div
-        key={passo.chave}
+        key={passo.id}
         ref={caixa}
         data-sentido={sentido}
-        className="passos-pergunta mt-10 sm:mt-14"
+        className="passos-pergunta mt-8 sm:mt-12"
       >
         <h1
           id="passo-titulo"
           className="text-[1.75rem] leading-[1.15] font-light tracking-[-0.05em] text-balance text-[#28513f] sm:text-[2.5rem]"
         >
-          {passo.pergunta}
+          {passo.titulo}
         </h1>
-        {passo.apoio ? (
+        {(passo.tipo === "fim" ? passo.apoio : passo.pergunta.apoio) ? (
           <p className="mt-3 max-w-lg leading-relaxed text-[var(--fg-suave)]">
-            {passo.apoio}
+            {passo.tipo === "fim" ? passo.apoio : passo.pergunta.apoio}
           </p>
         ) : null}
 
-        {passo.tipo === "texto" ? (
+        {passo.tipo === "texto" || passo.tipo === "numero" || passo.tipo === "telefone" ? (
           <form
             className="mt-8"
             onSubmit={(e) => {
@@ -390,43 +376,46 @@ export function FormularioPassos({
             <input
               ref={campo}
               aria-labelledby="passo-titulo"
-              name={passo.chave}
+              name={passo.id}
               value={valorDoPasso}
               onChange={(e) => {
+                const bruto = e.target.value;
                 const v =
-                  passo.chave === "contato"
-                    ? mascararTelefone(e.target.value)
-                    : e.target.value;
-                setR((atual) => ({ ...atual, [passo.chave]: v }));
+                  passo.tipo === "telefone"
+                    ? mascararTelefone(bruto)
+                    : passo.tipo === "numero"
+                      ? bruto.replace(/[^\d]/g, "").slice(0, 6)
+                      : bruto;
+                setR((atual) => ({ ...atual, [passo.id]: v }));
                 if (erro) setErro(null);
               }}
-              type={passo.chave === "contato" ? "tel" : "text"}
-              inputMode={passo.chave === "contato" ? "tel" : "text"}
+              type={passo.tipo === "telefone" ? "tel" : "text"}
+              inputMode={
+                passo.tipo === "telefone"
+                  ? "tel"
+                  : passo.tipo === "numero"
+                    ? "numeric"
+                    : "text"
+              }
               autoComplete={
-                passo.chave === "nome"
+                passo.pergunta.campo === "nome"
                   ? "name"
-                  : passo.chave === "contato"
+                  : passo.pergunta.campo === "contato"
                     ? "tel-national"
-                    : "organization-title"
+                    : passo.pergunta.campo === "profissao"
+                      ? "organization-title"
+                      : "off"
               }
               enterKeyHint="next"
-              placeholder={
-                passo.chave === "nome"
-                  ? "Seu nome completo"
-                  : passo.chave === "contato"
-                    ? "(93) 99999-9999"
-                    : "Ex.: professora, servidor público, autônomo"
-              }
-              maxLength={passo.chave === "contato" ? 16 : 120}
+              placeholder={passo.pergunta.placeholder}
+              maxLength={passo.tipo === "telefone" ? 16 : 120}
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? "passo-erro" : undefined}
               className="passos-campo"
             />
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <button type="submit" className="botao-novo botao-novo-primario">
-                <span>
-                  {passo.opcional && !valorDoPasso.trim() ? "Pular" : "Continuar"}
-                </span>
+                <span>{opcional && !valorDoPasso.trim() ? "Pular" : "Continuar"}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/site/seta.svg"
@@ -445,57 +434,57 @@ export function FormularioPassos({
         ) : null}
 
         {passo.tipo === "escolha" ? (
-          <div
-            role="radiogroup"
-            aria-labelledby="passo-titulo"
-            className="mt-8 grid gap-2.5 sm:max-w-xl"
-          >
-            {passo.opcoes.map((opcao, i) => {
-              const marcada =
-                r[passo.chave] === opcao.valor &&
-                // "Ainda não sei" (valor vazio) só aparece marcado depois
-                // que alguém respondeu esta pergunta.
-                (opcao.valor !== "" || alcance > indice);
-              return (
-                <button
-                  key={opcao.rotulo}
-                  type="button"
-                  role="radio"
-                  aria-checked={marcada}
-                  data-opcao
-                  onClick={() => escolher(passo.chave, opcao.valor)}
-                  className="passos-opcao"
-                >
-                  <span aria-hidden className="passos-letra">
-                    {marcada ? <Check className="h-3.5 w-3.5" /> : LETRAS[i]}
-                  </span>
-                  <span className="flex-1 text-left">{opcao.rotulo}</span>
-                </button>
-              );
-            })}
-          </div>
+          <>
+            <div
+              role="radiogroup"
+              aria-labelledby="passo-titulo"
+              className="mt-8 grid gap-2.5 sm:max-w-xl"
+            >
+              {passo.opcoes.map((opcao, i) => {
+                const marcada =
+                  (r[passo.id] ?? "") === opcao.valor &&
+                  // "Ainda não sei" (valor vazio) só aparece marcado depois
+                  // que alguém respondeu esta pergunta.
+                  (opcao.valor !== "" || alcance > indice);
+                return (
+                  <button
+                    key={opcao.rotulo}
+                    type="button"
+                    role="radio"
+                    aria-checked={marcada}
+                    data-opcao
+                    onClick={() => escolher(passo.id, opcao.valor)}
+                    className="passos-opcao"
+                  >
+                    <span aria-hidden className="passos-letra">
+                      {marcada ? <Check className="h-3.5 w-3.5" /> : LETRAS[i]}
+                    </span>
+                    <span className="flex-1 text-left">{opcao.rotulo}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {opcional ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setErro(null);
+                  irPara(indice + 1);
+                }}
+                className="mt-5 min-h-11 text-sm text-[var(--fg-tenue)] underline underline-offset-4 hover:text-[var(--fg)]"
+              >
+                Pular esta pergunta
+              </button>
+            ) : null}
+          </>
         ) : null}
 
         {passo.tipo === "fim" ? (
           <div className="mt-8 sm:max-w-xl">
             <dl className="divide-y divide-[var(--borda)] rounded-2xl border border-[var(--borda)] bg-white px-5 text-sm">
-              <Resumo rotulo="Nome" valor={r.nome.trim()} />
-              <Resumo rotulo="WhatsApp" valor={r.contato} />
-              <Resumo
-                rotulo="Interesse"
-                valor={
-                  escolhido
-                    ? `${escolhido.nome}${unidade ? `, ${unidade.identificacao}` : ""}`
-                    : "Ainda não sei"
-                }
-              />
-              {r.objetivo ? <Resumo rotulo="Objetivo" valor={r.objetivo} /> : null}
-              {r.renda_mensal ? (
-                <Resumo rotulo="Renda" valor={r.renda_mensal} />
-              ) : null}
-              {r.valor_entrada ? (
-                <Resumo rotulo="Entrada" valor={r.valor_entrada} />
-              ) : null}
+              {respondidas.map((l) => (
+                <Resumo key={`${l.rotulo}-${l.valor}`} rotulo={l.rotulo} valor={l.valor} />
+              ))}
             </dl>
 
             <label className="mt-6 flex cursor-pointer gap-3">

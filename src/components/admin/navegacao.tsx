@@ -9,8 +9,10 @@ import {
   Ellipsis,
   ExternalLink,
   FileText,
+  Handshake,
   House,
   LayoutTemplate,
+  ListChecks,
   LogOut,
   PenLine,
   Plus,
@@ -41,12 +43,16 @@ import { cn } from "@/lib/utils";
  * meio para criar, e o resto do menu numa folha que sobe de baixo.
  */
 
+/** Os selos de número do menu. */
+export type Contagens = { cadastros: number; corretores: number };
+
 type Item = {
   href: string;
   rotulo: string;
   Icone: LucideIcon;
   exato?: boolean;
-  contagem?: boolean;
+  /** Qual contador mostra ao lado: cadastros novos ou corretores esperando. */
+  contagem?: keyof Contagens;
   /** Sem área, todo mundo vê. */
   area?: Area;
   /** Rótulo da aba de baixo, no celular. */
@@ -76,13 +82,28 @@ const PRINCIPAIS: Item[] = [
     href: "/admin/cadastros",
     rotulo: "Cadastros",
     Icone: Users,
-    contagem: true,
+    contagem: "cadastros",
     area: "cadastros",
     detalhe: "Quem preencheu o formulário",
+  },
+  {
+    href: "/admin/corretores",
+    rotulo: "Corretores",
+    Icone: Handshake,
+    contagem: "corretores",
+    area: "cadastros",
+    detalhe: "Aprovar corretores, materiais e comissão",
   },
 ];
 
 const GESTAO: Item[] = [
+  {
+    href: "/admin/formulario",
+    rotulo: "Formulário",
+    Icone: ListChecks,
+    area: "conteudo",
+    detalhe: "As perguntas do cadastro do site",
+  },
   { href: "/admin/tipos", rotulo: "Tipos", Icone: Tags, area: "obras" },
   {
     href: "/admin/usuarios",
@@ -155,7 +176,7 @@ function LinkLateral({
 }: {
   item: Item;
   ativo: boolean;
-  novos: number;
+  novos: Contagens;
 }) {
   return (
     // prefetch: a página do menu já vem baixada em segundo plano, e o
@@ -182,7 +203,7 @@ function LinkLateral({
         <item.Icone className="h-[1.05rem] w-[1.05rem]" strokeWidth={1.7} />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.rotulo}</span>
-      {item.contagem ? <Contagem n={novos} className="mr-1" /> : null}
+      {item.contagem ? <Contagem n={novos[item.contagem]} className="mr-1" /> : null}
     </Link>
   );
 }
@@ -198,7 +219,7 @@ function Lateral({
   email: string | null;
   nivel: Nivel;
   caminho: string;
-  novos: number;
+  novos: Contagens;
 }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 flex-col px-4 py-6 lg:flex">
@@ -231,7 +252,7 @@ function Lateral({
                 key={item.href}
                 item={item}
                 ativo={ativoEm(caminho, item)}
-                novos={0}
+                novos={{ cadastros: 0, corretores: 0 }}
               />
             ))}
           </div>
@@ -433,7 +454,7 @@ function AbaInferior({
   email: string | null;
   nivel: Nivel;
   caminho: string;
-  novos: number;
+  novos: Contagens;
 }) {
   const [folha, setFolha] = useState<"novo" | "mais" | null>(null);
   const [montado, setMontado] = useState(false);
@@ -455,7 +476,10 @@ function AbaInferior({
   const naFolhaMais =
     caminho.startsWith("/admin/conta") ||
     naFolha.some((item) => ativoEm(caminho, item));
-  const cadastrosNaFolha = naFolha.some((item) => item.contagem);
+  const cadastrosNaFolha = naFolha.reduce(
+    (soma, item) => soma + (item.contagem ? novos[item.contagem] : 0),
+    0,
+  );
 
   const novosItens = [
     pode(nivel, "obras")
@@ -502,7 +526,7 @@ function AbaInferior({
           />
           {item.contagem ? (
             <Contagem
-              n={novos}
+              n={novos[item.contagem]}
               className="absolute -top-1 right-1 h-4 min-w-4 text-[0.625rem]"
             />
           ) : null}
@@ -562,7 +586,7 @@ function AbaInferior({
               />
               {cadastrosNaFolha ? (
                 <Contagem
-                  n={novos}
+                  n={cadastrosNaFolha}
                   className="absolute -top-1 right-1 h-4 min-w-4 text-[0.625rem]"
                 />
               ) : null}
@@ -624,7 +648,7 @@ function AbaInferior({
                 rotulo={item.rotulo}
                 detalhe={item.detalhe}
                 aoEscolher={fechar}
-                contagem={item.contagem ? novos : 0}
+                contagem={item.contagem ? novos[item.contagem] : 0}
               />
             ))}
             <ItemFolha
@@ -666,7 +690,7 @@ export function CascaPainel({
   nome: string;
   email: string | null;
   nivel: Nivel;
-  novos: number;
+  novos: Contagens;
   children: React.ReactNode;
 }) {
   const caminho = usePathname();

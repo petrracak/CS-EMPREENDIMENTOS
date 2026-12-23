@@ -2641,11 +2641,11 @@ html {
    Estado de partida (servidor, sem JS, menos movimento): o bloco verde
    com o convite e o símbolo grande e apagado ao fundo. Com .faixa-final-
    viva, a seção fica alta, o palco gruda no topo e as variáveis que o
-   componente escreve (--escala, --fundo, --simbolo, --conteudo) mandam.
+   componente escreve (--escala, --simbolo, --conteudo) mandam. O fundo
+   fica sempre no verde escuro, do começo ao fim da rolagem.
    =================================================================== */
 .faixa-final {
   --escala: 26;
-  --fundo: 1;
   --simbolo: 0.08;
   --conteudo: 1;
   position: relative;
@@ -2667,7 +2667,6 @@ html {
   inset: 0;
   z-index: -2;
   background: var(--color-verde-950);
-  opacity: var(--fundo);
 }
 
 .faixa-final-simbolo {
@@ -2700,7 +2699,7 @@ html {
 }
 
 .faixa-final-viva {
-  height: 240svh;
+  height: 170svh;
 }
 
 .faixa-final-viva .faixa-final-palco {
@@ -3138,6 +3137,27 @@ html {
     background: linear-gradient(90deg, #00ab61, #004527);
     transform-origin: left;
     transition: transform 700ms var(--ease-lento, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  /* "Voltar" com texto, em pílula: a seta sozinha passava despercebida. */
+  .passos-voltar {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    border: 1px solid rgb(0 69 39 / 0.22);
+    background: #fff;
+    padding: 0 1.125rem 0 0.875rem;
+    font-size: 0.9375rem;
+    color: #00552f;
+    transition:
+      border-color 200ms,
+      background-color 200ms;
+  }
+  .passos-voltar:hover {
+    border-color: #00ab61;
+    background: #f3fbf7;
   }
 
   .passos-pergunta {

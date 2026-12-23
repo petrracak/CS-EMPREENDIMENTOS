@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { FormularioPassos } from "@/components/site/formulario-passos";
 import { Simbolo } from "@/components/site/logo";
+import { normalizarFormulario } from "@/lib/formulario";
 import { createPublicClient } from "@/lib/supabase/public";
 import { listarParaSelecao } from "@/lib/queries";
 import { lerConfig, lerEmpresa, txt } from "@/lib/settings";
@@ -39,11 +40,17 @@ export default async function PaginaCadastro({
   }>;
 }) {
   const busca = await searchParams;
-  const [config, empresa, empreendimentos] = await Promise.all([
+  const [config, bruto, empresa, todos] = await Promise.all([
     lerConfig("cadastro"),
+    lerConfig("formulario"),
     lerEmpresa(),
     listarParaSelecao(),
   ]);
+  const formulario = normalizarFormulario(bruto);
+  // O painel escolhe quais entram na pergunta; nada escolhido, todos.
+  const empreendimentos = formulario.empreendimentos.length
+    ? todos.filter((e) => formulario.empreendimentos.includes(e.id))
+    : todos;
   const supabase = createPublicClient();
 
   let empreendimentoPadrao: string | undefined;
@@ -82,6 +89,7 @@ export default async function PaginaCadastro({
       />
       <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-3xl flex-col px-4 pt-10 pb-16 sm:px-8 sm:pt-16 md:pb-24">
         <FormularioPassos
+          config={formulario}
           empreendimentos={empreendimentos}
           empreendimentoPadrao={empreendimentoPadrao}
           unidade={unidade}

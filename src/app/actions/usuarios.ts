@@ -101,7 +101,9 @@ export async function criarUsuario(
     email: email || emailInterno(usuario),
     password: senha,
     email_confirm: true,
-    user_metadata: { nome },
+    // "equipe": só assim o gatilho do banco cria o perfil do painel
+    // (migração 0017). Corretor e conta criada por fora não ganham perfil.
+    user_metadata: { nome, tipo: "equipe" },
   });
 
   if (error || !criado.user) {

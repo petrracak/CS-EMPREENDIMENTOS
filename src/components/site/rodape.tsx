@@ -199,6 +199,13 @@ export async function Rodape() {
               >
                 Política de privacidade
               </Link>
+              <Link
+                prefetch={false}
+                href="/corretor"
+                className="transition-colors hover:text-[var(--color-ouro-300)]"
+              >
+                Área do corretor
+              </Link>
             </nav>
             <AssinaturaRacak />
           </div>

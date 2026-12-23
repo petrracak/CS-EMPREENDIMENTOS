@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      corretor_empreendimento: {
+        Row: {
+          condicoes: string | null
+          empreendimento_id: string
+          materiais: Json
+          updated_at: string
+        }
+        Insert: {
+          condicoes?: string | null
+          empreendimento_id: string
+          materiais?: Json
+          updated_at?: string
+        }
+        Update: {
+          condicoes?: string | null
+          empreendimento_id?: string
+          materiais?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      corretores: {
+        Row: {
+          anotacoes: string | null
+          aprovado_em: string | null
+          aprovado_por: string | null
+          cpf: string
+          created_at: string
+          creci: string | null
+          email: string
+          id: string
+          nome: string
+          situacao: string
+          ultimo_acesso: string | null
+          updated_at: string
+          whatsapp: string
+        }
+        Insert: {
+          anotacoes?: string | null
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          cpf: string
+          created_at?: string
+          creci?: string | null
+          email: string
+          id: string
+          nome: string
+          situacao?: string
+          ultimo_acesso?: string | null
+          updated_at?: string
+          whatsapp: string
+        }
+        Update: {
+          anotacoes?: string | null
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          cpf?: string
+          created_at?: string
+          creci?: string | null
+          email?: string
+          id?: string
+          nome?: string
+          situacao?: string
+          ultimo_acesso?: string | null
+          updated_at?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
       empreendimento_caracteristicas: {
         Row: {
           empreendimento_id: string
@@ -330,6 +399,7 @@ export type Database = {
           origem: string | null
           profissao: string | null
           renda_mensal: string | null
+          respostas: Json
           situacao: string
           unidade_id: string | null
           updated_at: string
@@ -347,6 +417,7 @@ export type Database = {
           origem?: string | null
           profissao?: string | null
           renda_mensal?: string | null
+          respostas?: Json
           situacao?: string
           unidade_id?: string | null
           updated_at?: string
@@ -364,6 +435,7 @@ export type Database = {
           origem?: string | null
           profissao?: string | null
           renda_mensal?: string | null
+          respostas?: Json
           situacao?: string
           unidade_id?: string | null
           updated_at?: string
@@ -404,6 +476,33 @@ export type Database = {
           id?: string
           ordem?: number
           texto?: string
+        }
+        Relationships: []
+      }
+      portal_corretor: {
+        Row: {
+          aviso: string | null
+          comissao_com_creci: number
+          comissao_sem_creci: number
+          id: number
+          regras: string | null
+          updated_at: string
+        }
+        Insert: {
+          aviso?: string | null
+          comissao_com_creci?: number
+          comissao_sem_creci?: number
+          id?: number
+          regras?: string | null
+          updated_at?: string
+        }
+        Update: {
+          aviso?: string | null
+          comissao_com_creci?: number
+          comissao_sem_creci?: number
+          id?: number
+          regras?: string | null
+          updated_at?: string
         }
         Relationships: []
       }

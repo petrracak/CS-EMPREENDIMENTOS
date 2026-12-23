@@ -263,12 +263,46 @@ Server Action remonta o objeto — assim a CS nunca vê JSON.
 ### Efeitos de movimento
 
 - **Luz no hover** (`data-luz`): mancha suave que segue o mouse em perguntas frequentes, no bloco "Todos os empreendimentos" e nos quadros da página do empreendimento.
-- **Faixa final da home** (`faixa-final.tsx`): o símbolo da CS cresce com a rolagem até a tela ficar verde; o convite aparece depois. Quem pede menos movimento vê direto o estado final.
+- **Faixa final da home** (`faixa-final.tsx`): fundo verde-escuro fixo; o símbolo da CS cresce com a rolagem e o convite aparece cedo, no primeiro terço. Quem pede menos movimento vê direto o estado final.
 - **Selo redondo** (`selo-cs.tsx`): no topo da home, no banner do empreendimento e no rodapé.
 - **Rodapé**: grade fina e o símbolo da CS em contorno no canto, que se desenha, espera e se apaga em loop (`.rodape-esboco`).
 - **Ponteiro da CS** (`components/cursor.tsx`, no layout raiz, vale para site e painel): só com mouse; em campo de texto volta o cursor de digitar. Link com `data-cursor="Ver"` (cards) mostra a palavra no anel.
 - **Assinatura Racak Studio** (`assinatura-racak.tsx`): no pé do rodapé, leva ao Instagram do estúdio; o ícone dá um tique de 45° em loop e ganha o degradê da marca no hover.
 - **Granulado** (`.grao`, só no site): ruído gerado pelo navegador, parado, numa camada fixa.
+
+### Formulário editável
+
+As perguntas do cadastro (`/cadastro`) moram em `site_settings`, chave
+`formulario`, e se editam em **Painel → Formulário**: texto, opções,
+ordem, ligar/desligar, obrigatória e perguntas novas. Nome e WhatsApp
+são fixos. Sem nada salvo, vale o padrão de `lib/formulario.ts`. Ali
+também se escolhe quais empreendimentos aparecem na pergunta (nenhum
+marcado = todos). Cada cadastro guarda as respostas em `leads.respostas`.
+
+### Área do corretor
+
+- `/corretor`: o corretor pede acesso (nome, CPF, CRECI opcional,
+  WhatsApp, e-mail e senha) e só vê conteúdo depois que a CS aprova em
+  **Painel → Corretores**. Quem tem acesso a Cadastros aprova, suspende,
+  troca senha e remove.
+- O corretor vê as unidades de cada empreendimento publicado (disponível,
+  reservada, vendida), a comissão (um valor com CRECI e outro sem, para
+  todos), o aviso e as regras, as condições e os links de materiais
+  (Drive) de cada obra.
+- Contas de corretor não ganham perfil da equipe: o gatilho
+  `handle_new_user` só cria perfil quando o cadastro vem do painel
+  (`tipo: "equipe"`). Tabelas: `corretores`, `corretor_empreendimento`,
+  `portal_corretor` (migração 0017), lidas no servidor com a chave de
+  serviço depois de conferir o corretor.
+- Sem servidor de e-mail, "esqueci a senha" vai para o WhatsApp da CS,
+  que define uma senha nova no painel.
+
+### Integração com o sistema de vendas
+
+`POST /api/integracao/unidades` muda a situação de uma unidade quando o
+sistema de vendas registra venda, reserva ou liberação. Protegido pela
+variável `INTEGRACAO_VENDAS_TOKEN` (na Vercel; sem ela o endereço fica
+desligado). Passo a passo em `docs/integracao-vendas.md`.
 
 ## Dados do cliente
 

@@ -8,13 +8,15 @@ import { Simbolo } from "@/components/site/logo";
  * A faixa de contato do fim da página inicial, com o símbolo da CS que
  * cresce conforme a pessoa rola.
  *
- * A seção fica alta (bem mais que uma tela) e o palco dela gruda no topo
- * enquanto se rola por dentro. A rolagem vira um progresso de 0 a 1:
+ * A seção fica um pouco mais alta que a tela e o palco dela gruda no topo
+ * enquanto se rola por dentro. O fundo já chega no verde escuro da marca
+ * e não muda com a rolagem (pedido da CS em 22/12/2026: antes ele clareava
+ * no meio do caminho e o convite demorava a aparecer). A rolagem vira um
+ * progresso de 0 a 1:
  *
- *   0 a 0,6    o símbolo cresce do tamanho de um ícone até passar da tela
- *   0,35 a 0,6 o fundo vira o verde escuro da marca
- *   0,5 a 0,75 o símbolo apaga até virar marca d'água
- *   0,6 a 0,85 o título e os botões sobem e aparecem
+ *   0 a 0,45    o símbolo cresce do tamanho de um ícone até passar da tela
+ *   0,3 a 0,55  o símbolo apaga até virar marca d'água
+ *   0,2 a 0,45  o título e os botões sobem e aparecem
  *
  * O HTML do servidor já vem no estado final (verde, texto à vista), que
  * é o que fica para quem pediu menos movimento ou está sem JavaScript.
@@ -43,14 +45,13 @@ export function FaixaFinal({ children }: { children: ReactNode }) {
       const tela = window.innerHeight;
       const p = entre(-caixa.top, 0, Math.max(1, caixa.height - tela));
 
-      const escala = 1 + acelera(entre(p, 0, 0.6)) * 26;
+      const escala = 1 + acelera(entre(p, 0, 0.45)) * 26;
       el.style.setProperty("--escala", escala.toFixed(3));
-      el.style.setProperty("--fundo", suave(entre(p, 0.35, 0.6)).toFixed(3));
       el.style.setProperty(
         "--simbolo",
-        (1 - 0.92 * suave(entre(p, 0.5, 0.75))).toFixed(3),
+        (1 - 0.92 * suave(entre(p, 0.3, 0.55))).toFixed(3),
       );
-      const conteudo = suave(entre(p, 0.6, 0.85));
+      const conteudo = suave(entre(p, 0.2, 0.45));
       el.style.setProperty("--conteudo", conteudo.toFixed(3));
       el.toggleAttribute("data-faixa-pronta", conteudo > 0.02);
     };

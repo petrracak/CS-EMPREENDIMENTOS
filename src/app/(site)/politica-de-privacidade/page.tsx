@@ -39,12 +39,20 @@ export default async function PoliticaDePrivacidade() {
               <ul>
                 <li>nome e contato (WhatsApp ou telefone);</li>
                 <li>
-                  profissão, renda mensal e valor disponível para entrada,
-                  quando informados;
+                  profissão, idade, renda mensal, valor disponível para
+                  entrada e as demais respostas do formulário, quando
+                  informados;
                 </li>
                 <li>o empreendimento de interesse;</li>
                 <li>a página do site de onde o cadastro foi enviado.</li>
               </ul>
+              <p>
+                Na área do corretor, quem pede acesso informa nome, CPF, CRECI
+                (se tiver), WhatsApp e e-mail. Esses dados servem para a CS
+                conferir o cadastro, liberar o acesso, definir a comissão e
+                falar com o corretor. A CS também registra a data do último
+                acesso.
+              </p>
               <p>
                 Durante a navegação, o site guarda no seu navegador pequenas
                 marcações para funcionar bem, como lembrar que um aviso já foi

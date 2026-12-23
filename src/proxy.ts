@@ -48,6 +48,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Área do corretor: sem sessão, só as telas de entrar e de cadastro.
+  // Se a conta é mesmo de corretor (e aprovada), as páginas conferem.
+  const corretor = pathname === "/corretor" || pathname.startsWith("/corretor/");
+  const portaDoCorretor =
+    pathname === "/corretor/entrar" || pathname === "/corretor/cadastro";
+  if (corretor && !portaDoCorretor && !logado) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/corretor/entrar";
+    url.search = "";
+    if (pathname !== "/corretor") url.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(url);
+  }
+
   if (login && logado) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin";

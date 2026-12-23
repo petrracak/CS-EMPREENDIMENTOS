@@ -142,7 +142,7 @@ function Linha({ lead }: { lead: Lead }) {
           </dl>
 
           {lead.mensagem ? (
-            <p className="mt-4 rounded-xl bg-[var(--bg-fundo)] p-4 text-sm leading-relaxed">
+            <p className="mt-4 rounded-xl bg-[var(--bg-fundo)] p-4 text-sm leading-relaxed whitespace-pre-line">
               {lead.mensagem}
             </p>
           ) : null}
